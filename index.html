@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#040b18">
+    <title>Вероника и Звёздный Кит — 2D Анимационный мультфильм</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+            overflow: hidden; overscroll-behavior: none; touch-action: none;
+            background-color: #040b18; font-family: 'Inter', sans-serif;
+            -webkit-text-size-adjust: 100%;
+        }
+        #canvasWrap { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+        .font-story { font-family: 'Cormorant Garamond', Georgia, serif; }
+        .fade-transition { transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+        .timeline-track { cursor: pointer; position: relative; min-height: 44px; touch-action: none; }
+        .timeline-track:hover .timeline-thumb, .timeline-track:active .timeline-thumb { transform: translate(-50%, -50%) scale(1.35); }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(45, 212, 191, 0.35), inset 0 0 12px rgba(45, 212, 191, 0.2); }
+            50% { box-shadow: 0 0 44px rgba(45, 212, 191, 0.7), inset 0 0 18px rgba(45, 212, 191, 0.38); }
+        }
+        .btn-glow { animation: pulseGlow 3s infinite ease-in-out; }
+        .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+        .safe-bottom-controls { bottom: max(0.65rem, env(safe-area-inset-bottom, 0px)); }
+        .safe-bottom-subtitles { bottom: calc(max(0.65rem, env(safe-area-inset-bottom, 0px)) + 3.85rem); }
+        .safe-left { left: max(0px, env(safe-area-inset-left, 0px)); }
+        .safe-right { right: max(0px, env(safe-area-inset-right, 0px)); }
+        @media (max-height: 480px) {
+            .safe-bottom-subtitles { bottom: calc(max(0.4rem, env(safe-area-inset-bottom, 0px)) + 3.2rem); }
+            .safe-bottom-controls { bottom: max(0.35rem, env(safe-area-inset-bottom, 0px)); }
+        }
+    </style>
+</head>
+<body class="relative w-screen h-[100dvh] overflow-hidden bg-[#040b18] text-slate-100">
+
+    <div id="canvasWrap"><canvas id="movieCanvas"></canvas></div>
+
+    <div id="letterboxTop" class="pointer-events-none fixed top-0 left-0 right-0 h-7 sm:h-11 bg-gradient-to-b from-black/85 to-transparent z-10 safe-left safe-right"></div>
+    <div id="letterboxBottom" class="pointer-events-none fixed bottom-0 left-0 right-0 h-24 sm:h-28 bg-gradient-to-t from-black/95 via-black/50 to-transparent z-10 safe-left safe-right"></div>
+
+    <!-- Стартовый экран -->
+    <div id="startOverlay" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#040b18]/82 backdrop-blur-md px-4 sm:px-8 text-center fade-transition overflow-y-auto safe-top safe-bottom-controls">
+        <div class="max-w-xl w-full flex flex-col items-center py-6">
+            <div class="mb-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-500/10 border border-teal-400/25 text-teal-300/90 text-[11px] sm:text-xs tracking-widest uppercase">
+                <span>✦</span> Морская 2D-сказка <span>✦</span>
+            </div>
+            <h1 class="font-story text-[clamp(2rem,6vw,3.9rem)] leading-tight font-bold text-transparent bg-clip-text bg-gradient-to-b from-teal-100 via-cyan-200 to-sky-400/85 drop-shadow-sm mb-2 tracking-wide">
+                Вероника и Звёздный Кит
+            </h1>
+            <p class="font-story italic text-[clamp(1.15rem,3.5vw,1.65rem)] text-teal-200 mb-3 tracking-wide drop-shadow-[0_0_16px_rgba(45,212,191,0.5)]">
+                Для Вероники от Максима ✨
+            </p>
+            <p class="font-story italic text-[clamp(0.95rem,2.8vw,1.3rem)] text-slate-300/90 mb-6 max-w-md leading-relaxed">
+                Сказка о девочке, которая отправилась по ночному морю на бумажном кораблике, чтобы вернуть созвездию его потерянную звезду.
+            </p>
+            <button id="btnStart" class="btn-glow group relative inline-flex items-center justify-center gap-3 min-h-[52px] px-7 sm:px-9 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-400 text-slate-950 font-semibold text-base sm:text-lg tracking-wide hover:from-teal-400 hover:to-cyan-300 active:scale-95 transition-all cursor-pointer">
+                <svg class="w-5 h-5 fill-current transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <span>Смотреть сказку</span>
+            </button>
+            <p class="mt-5 text-[10px] sm:text-xs text-slate-400/85 flex items-center justify-center gap-1.5 max-w-sm leading-snug">
+                <svg class="w-4 h-4 shrink-0 text-teal-400/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <span>Включите звук — волны, китовый гул и звёздная музыка генерируются в реальном времени</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Финальный экран -->
+    <div id="endOverlay" class="hidden opacity-0 fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#040b18]/75 backdrop-blur-sm px-4 text-center fade-transition safe-top safe-bottom-controls overflow-y-auto">
+        <div class="max-w-lg w-full flex flex-col items-center p-5 sm:p-8 rounded-3xl bg-slate-950/80 border border-teal-300/25 shadow-2xl my-auto">
+            <div class="text-teal-300 text-xl sm:text-2xl mb-2">✦ ✦ ✦</div>
+            <h2 class="font-story text-[clamp(1.7rem,5vw,3rem)] leading-tight font-bold text-teal-100 mb-2">
+                Созвездие снова целое
+            </h2>
+            <p class="font-story italic text-[clamp(1.15rem,3.5vw,1.6rem)] text-teal-200 mb-4 drop-shadow-[0_0_14px_rgba(45,212,191,0.45)]">
+                Для Вероники от Максима ✨
+            </p>
+            <p class="font-story italic text-[clamp(0.95rem,2.6vw,1.25rem)] text-slate-300 mb-6 leading-relaxed">
+                «Даже самая далёкая звезда находит дорогу домой, если её кто-то ждёт».
+            </p>
+            <button id="btnReplay" class="btn-glow inline-flex items-center justify-center gap-2.5 min-h-[48px] px-7 py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-400 text-slate-950 font-semibold text-base hover:from-teal-400 hover:to-cyan-300 active:scale-95 transition-all cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Смотреть снова</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Субтитры -->
+    <div id="subtitleContainer" class="pointer-events-none fixed safe-bottom-subtitles left-0 w-full z-20 flex justify-center px-3 sm:px-6 safe-left safe-right">
+        <div id="subtitleBox" class="opacity-0 transform translate-y-2 transition-all duration-500 max-w-2xl px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-slate-950/70 backdrop-blur-md border border-white/10 shadow-lg text-center">
+            <p id="subtitleText" class="font-story text-[clamp(0.95rem,3vw,1.55rem)] text-teal-50/95 tracking-wide leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- Панель управления -->
+    <div id="playerControls" class="fixed safe-bottom-controls left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-3xl px-1.5 sm:px-4 py-1 sm:py-1.5 rounded-2xl bg-slate-950/85 backdrop-blur-md border border-white/15 shadow-xl flex items-center gap-1 sm:gap-3 opacity-95 hover:opacity-100 transition-opacity">
+        <button id="btnPlayPause" aria-label="Пауза или продолжить" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-teal-200 hover:bg-white/10 active:scale-95 transition cursor-pointer shrink-0">
+            <svg id="iconPause" class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
+            <svg id="iconPlay" class="w-5 h-5 fill-current hidden" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="btnRestart" aria-label="Сначала" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-300 hover:text-teal-200 hover:bg-white/10 active:scale-95 transition cursor-pointer shrink-0">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+        </button>
+        <span id="sceneBadge" class="hidden md:inline-block text-xs font-medium text-teal-300/85 bg-teal-400/10 border border-teal-400/20 px-2.5 py-1 rounded-lg whitespace-nowrap">Сцена 1/5</span>
+        <div id="timelineTrack" class="timeline-track flex-1 flex items-center px-1 min-w-0">
+            <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden relative">
+                <div id="timelineFill" class="h-full w-0 bg-gradient-to-r from-teal-500 via-cyan-300 to-sky-200 rounded-full"></div>
+            </div>
+            <div id="timelineThumb" class="timeline-thumb absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-teal-200 shadow-[0_0_12px_rgba(45,212,191,0.95)] transition-transform pointer-events-none"></div>
+        </div>
+        <div class="text-[10px] sm:text-xs font-mono text-slate-300/90 tabular-nums whitespace-nowrap px-0.5 shrink-0">
+            <span id="timeCurrent">00:00</span><span class="hidden sm:inline"> / 01:05</span>
+        </div>
+        <button id="btnMute" aria-label="Звук" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-teal-200 hover:bg-white/10 active:scale-95 transition cursor-pointer shrink-0">
+            <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+            </svg>
+            <svg id="iconSoundOff" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        /* ============================================================================
+         * ВЕРОНИКА И ЗВЁЗДНЫЙ КИТ — 2D Мультфильм (Canvas + Web Audio API)
+         * ============================================================================ */
+
+        // ============================================================================
+        // 1. ЗВУКОВОЙ ДВИЖОК (волны, китовый гул, звёздные колокольчики)
+        // ============================================================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.musicGain = null;
+                this.sfxGain = null;
+                this.delayNode = null;
+                this.isMuted = false;
+                this.isInitialized = false;
+                this.noteTimer = 0;
+                this.stepIndex = 0;
+                this.ambientNoiseNode = null;
+                this.waveLfo = null;
+                this.sparkleTimer = 0;
+            }
+            init() {
+                if (this.isInitialized) { this.unlockAudioContext(); return; }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                try { this.ctx = new AudioCtx(); } catch (e) { return; }
+                this.unlockAudioContext();
+
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.78;
+                this.masterGain.connect(this.ctx.destination);
+
+                this.musicGain = this.ctx.createGain();
+                this.musicGain.gain.value = 0.40;
+
+                this.delayNode = this.ctx.createDelay(2.5);
+                this.delayNode.delayTime.value = 0.58;
+                const feedback = this.ctx.createGain();
+                feedback.gain.value = 0.44;
+                const delayFilter = this.ctx.createBiquadFilter();
+                delayFilter.type = 'lowpass';
+                delayFilter.frequency.value = 1600;
+
+                this.delayNode.connect(delayFilter);
+                delayFilter.connect(feedback);
+                feedback.connect(this.delayNode);
+                delayFilter.connect(this.masterGain);
+
+                this.musicGain.connect(this.masterGain);
+                this.musicGain.connect(this.delayNode);
+
+                this.sfxGain = this.ctx.createGain();
+                this.sfxGain.gain.value = 0.62;
+                this.sfxGain.connect(this.masterGain);
+                this.sfxGain.connect(this.delayNode);
+
+                this.startOceanAmbience();
+                this.isInitialized = true;
+            }
+            unlockAudioContext() {
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+                try {
+                    const buffer = this.ctx.createBuffer(1, 1, 22050);
+                    const source = this.ctx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(this.ctx.destination);
+                    source.start(0);
+                } catch (e) {}
+            }
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                if (this.masterGain && this.ctx) {
+                    this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.78, this.ctx.currentTime, 0.08);
+                }
+                return this.isMuted;
+            }
+            startOceanAmbience() {
+                const bufferSize = this.ctx.sampleRate * 4;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    data[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = data[i];
+                    data[i] *= 2.4;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 650;
+                filter.Q.value = 0.6;
+
+                // Медленная модуляция громкости — прибой
+                const waveGain = this.ctx.createGain();
+                waveGain.gain.value = 0.09;
+                const lfo = this.ctx.createOscillator();
+                lfo.frequency.value = 0.11;
+                const lfoGain = this.ctx.createGain();
+                lfoGain.gain.value = 0.05;
+                lfo.connect(lfoGain);
+                lfoGain.connect(waveGain.gain);
+                lfo.start();
+                this.waveLfo = lfo;
+
+                noise.connect(filter);
+                filter.connect(waveGain);
+                waveGain.connect(this.masterGain);
+                noise.start();
+                this.ambientNoiseNode = noise;
+            }
+            updateMusic(dt, isPlaying, sceneIndex) {
+                if (!this.isInitialized || !isPlaying || this.isMuted) return;
+                this.sparkleTimer -= dt;
+                if (this.sparkleTimer <= 0) {
+                    this.sparkleTimer = 3.5 + Math.random() * 4.5;
+                    this.playStarSparkle();
+                }
+                const tempos = [0.78, 0.58, 0.66, 0.5, 0.38];
+                const interval = tempos[sceneIndex] || 0.5;
+                this.noteTimer -= dt;
+                if (this.noteTimer <= 0) {
+                    this.noteTimer = interval;
+                    this.playMusicalStep(sceneIndex, this.stepIndex);
+                    this.stepIndex++;
+                }
+            }
+            playMusicalStep(sceneIndex, step) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const scales = [
+                    [220.00, 246.94, 293.66, 329.63, 392.00, 440.00, 493.88, 587.33],
+                    [196.00, 246.94, 293.66, 329.63, 392.00, 493.88, 587.33, 659.25],
+                    [174.61, 220.00, 261.63, 329.63, 349.23, 440.00, 523.25, 587.33],
+                    [220.00, 261.63, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+                    [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50, 1174.66]
+                ];
+                const scale = scales[sceneIndex] || scales[0];
+                const freq = scale[step % scale.length];
+
+                const osc = this.ctx.createOscillator();
+                const subOsc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = sceneIndex === 4 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                subOsc.type = 'sine';
+                subOsc.frequency.setValueAtTime(freq * 0.5, now);
+
+                const peak = sceneIndex === 4 ? 0.13 : 0.085;
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(peak, now + 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+                osc.connect(gain);
+                if (step % 4 === 0) subOsc.connect(gain);
+                gain.connect(this.musicGain);
+
+                osc.start(now);
+                subOsc.start(now);
+                osc.stop(now + 1.85);
+                subOsc.stop(now + 1.85);
+            }
+            playStarSparkle() {
+                if (!this.isInitialized || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const f = 1800 + Math.random() * 1400;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now);
+                osc.frequency.exponentialRampToValueAtTime(f * 0.6, now + 0.9);
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(0.02, now + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+                osc.connect(g);
+                g.connect(this.sfxGain);
+                osc.start(now);
+                osc.stop(now + 1.05);
+            }
+            playWaveSplash() {
+                if (!this.isInitialized || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.6;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+                }
+                const src = this.ctx.createBufferSource();
+                src.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 900;
+                filter.Q.value = 0.7;
+                const g = this.ctx.createGain();
+                g.gain.value = 0.14;
+                src.connect(filter);
+                filter.connect(g);
+                g.connect(this.sfxGain);
+                src.start(now);
+            }
+            playWhaleCall() {
+                if (!this.isInitialized || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 1.2);
+                osc.frequency.linearRampToValueAtTime(140, now + 2.6);
+
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(165, now);
+                osc2.frequency.linearRampToValueAtTime(260, now + 1.4);
+                osc2.frequency.linearRampToValueAtTime(210, now + 2.8);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(800, now);
+                filter.frequency.linearRampToValueAtTime(400, now + 2.8);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.14, now + 0.5);
+                gain.gain.setValueAtTime(0.14, now + 1.8);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+
+                osc.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.sfxGain);
+
+                osc.start(now);
+                osc2.start(now);
+                osc.stop(now + 3.3);
+                osc2.stop(now + 3.3);
+            }
+            playStarReturn() {
+                if (!this.isInitialized || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00];
+                notes.forEach((freq, idx) => {
+                    const t = now + idx * 0.13;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = idx < 3 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(freq, t);
+                    gain.gain.setValueAtTime(0.0001, t);
+                    gain.gain.linearRampToValueAtTime(0.11 / (1 + idx * 0.1), t + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+                    osc.connect(gain);
+                    gain.connect(this.sfxGain);
+                    osc.start(t);
+                    osc.stop(t + 1.85);
+                });
+            }
+            playPaperBoat() {
+                if (!this.isInitialized || this.isMuted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(660, now + 0.15);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.06, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.sfxGain);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+
+        // ============================================================================
+        // 2. МАТЕМАТИКА И ФИЗИКА ПЛАЩА-ЛЕНТЫ
+        // ============================================================================
+        const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+        const smoothstep = (edge0, edge1, x) => {
+            const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+            return t * t * (3 - 2 * t);
+        };
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+        class CloakPhysics {
+            constructor(segments = 9, segmentLength = 7) {
+                this.points = [];
+                this.segmentLength = segmentLength;
+                for (let i = 0; i < segments; i++) {
+                    this.points.push({ x: 0, y: 0, oldX: 0, oldY: 0 });
+                }
+            }
+            reset(x, y) {
+                for (let i = 0; i < this.points.length; i++) {
+                    this.points[i].x = x - i * this.segmentLength;
+                    this.points[i].y = y;
+                    this.points[i].oldX = this.points[i].x;
+                    this.points[i].oldY = this.points[i].y;
+                }
+            }
+            update(anchorX, anchorY, facing, time, windStrength = 1) {
+                if (Math.hypot(anchorX - this.points[0].x, anchorY - this.points[0].y) > 200) {
+                    this.reset(anchorX, anchorY);
+                }
+                this.points[0].x = anchorX;
+                this.points[0].y = anchorY;
+                for (let i = 1; i < this.points.length; i++) {
+                    const p = this.points[i];
+                    const vx = (p.x - p.oldX) * 0.87;
+                    const vy = (p.y - p.oldY) * 0.87;
+                    p.oldX = p.x;
+                    p.oldY = p.y;
+                    const breezeX = -facing * (0.5 * windStrength + Math.sin(time * 5 + i) * 0.3);
+                    const breezeY = 0.28 + Math.cos(time * 6.6 + i * 0.8) * 0.4;
+                    p.x += vx + breezeX;
+                    p.y += vy + breezeY;
+                }
+                for (let iter = 0; iter < 4; iter++) {
+                    this.points[0].x = anchorX;
+                    this.points[0].y = anchorY;
+                    for (let i = 0; i < this.points.length - 1; i++) {
+                        const p1 = this.points[i];
+                        const p2 = this.points[i + 1];
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        const dist = Math.hypot(dx, dy) || 0.001;
+                        const diff = (this.segmentLength - dist) / dist;
+                        if (i === 0) {
+                            p2.x += dx * diff;
+                            p2.y += dy * diff;
+                        } else {
+                            p1.x -= dx * diff * 0.5;
+                            p1.y -= dy * diff * 0.5;
+                            p2.x += dx * diff * 0.5;
+                            p2.y += dy * diff * 0.5;
+                        }
+                    }
+                }
+            }
+            draw(ctx, colorA, colorB) {
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                for (let i = 0; i < this.points.length - 1; i++) {
+                    const p1 = this.points[i];
+                    const p2 = this.points[i + 1];
+                    const ratio = 1 - i / this.points.length;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.strokeStyle = i % 2 === 0 ? colorA : colorB;
+                    ctx.lineWidth = 3 + ratio * 5;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // ============================================================================
+        // 3. ДВИЖОК
+        // ============================================================================
+        class MovieEngine {
+            constructor() {
+                this.canvas = document.getElementById('movieCanvas');
+                this.ctx = this.canvas.getContext('2d', { alpha: false });
+                this.sound = new SoundEngine();
+
+                this.worldW = 1280;
+                this.worldH = 720;
+
+                this.screenW = window.innerWidth;
+                this.screenH = window.innerHeight;
+                this.dpr = 1;
+                this.viewScale = 1;
+                this.viewOffsetX = 0;
+                this.viewOffsetY = 0;
+
+                this.camFocusX = 640;
+                this.camTargetX = 640;
+
+                this.totalDuration = 65.0;
+                this.currentTime = 0;
+                this.isPlaying = false;
+                this.isEnded = false;
+                this.lastFrameTime = 0;
+
+                this.scenes = [
+                    {
+                        id: 0, name: 'Сцена 1/5 • Ночной берег', start: 0, end: 13,
+                        subtitles: [
+                            { from: 0.6, to: 6.0, text: 'На берегу ночного моря Вероника нашла сложенный из бумаги кораблик...' },
+                            { from: 6.4, to: 12.6, text: 'Он светился тихим светом, будто звал её в далёкое плавание.' }
+                        ]
+                    },
+                    {
+                        id: 1, name: 'Сцена 2/5 • Открытое море', start: 13, end: 26,
+                        subtitles: [
+                            { from: 13.6, to: 19.2, text: 'Вероника села в кораблик, и волны бережно понесли её вперёд.' },
+                            { from: 19.6, to: 25.6, text: 'Звёзды отражались в воде, а море пело ей колыбельную.' }
+                        ]
+                    },
+                    {
+                        id: 2, name: 'Сцена 3/5 • Звёздный Кит', start: 26, end: 39,
+                        subtitles: [
+                            { from: 26.6, to: 32.4, text: 'Внезапно из глубины поднялся огромный светящийся кит.' },
+                            { from: 32.8, to: 38.6, text: 'Он грустно пропел: в его созвездии погасла одна маленькая звезда.' }
+                        ]
+                    },
+                    {
+                        id: 3, name: 'Сцена 4/5 • Полет к созвездию', start: 39, end: 52,
+                        subtitles: [
+                            { from: 39.6, to: 45.4, text: 'Вероника достала из кармана светящуюся искорку — последнюю звезду.' },
+                            { from: 45.8, to: 51.6, text: 'Кит поднял её к небу, и они вместе отправились к созвездию.' }
+                        ]
+                    },
+                    {
+                        id: 4, name: 'Сцена 5/5 • Звёзды дома', start: 52, end: 65,
+                        subtitles: [
+                            { from: 52.6, to: 57.8, text: 'Звезда вернулась на своё место — и созвездие вспыхнуло в полную силу!' },
+                            { from: 58.2, to: 62.6, text: 'Кит радостно нырнул в глубину, оставив Веронике звёздный след.' },
+                            { from: 63.0, to: 64.8, text: 'Для Вероники от Максима ✨' }
+                        ]
+                    }
+                ];
+
+                this.triggeredEvents = new Set();
+                this.stars = [];
+                this.shootingStars = [];
+                this.jellyfish = [];
+                this.seaSpray = [];
+                this.foam = [];
+                this.bubbleParticles = [];
+                this.starTrail = [];
+                this.heroTrail = [];
+                this.cloak = new CloakPhysics(9, 7);
+
+                this.initWorldAssets();
+                this.bindUI();
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 150));
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.resize());
+            }
+
+            initWorldAssets() {
+                this.stars = Array.from({ length: 180 }, () => ({
+                    x: Math.random() * this.worldW,
+                    y: Math.random() * (this.worldH * 0.62),
+                    size: 0.6 + Math.random() * 2.1,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 1.0 + Math.random() * 2.6,
+                    isDormant: Math.random() > 0.4
+                }));
+                this.jellyfish = Array.from({ length: 8 }, () => ({
+                    nx: Math.random(),
+                    ny: 0.62 + Math.random() * 0.3,
+                    scale: 0.5 + Math.random() * 0.7,
+                    phase: Math.random() * Math.PI * 2,
+                    hue: Math.random() > 0.5 ? 175 : 195
+                }));
+                this.seaSpray = Array.from({ length: 30 }, () => ({
+                    nx: Math.random(),
+                    ny: 0.68 + Math.random() * 0.2,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: (Math.random() - 0.5) * 0.02
+                }));
+                this.foam = Array.from({ length: 40 }, () => ({
+                    nx: Math.random(),
+                    ny: 0.7 + Math.random() * 0.25,
+                    size: 1.5 + Math.random() * 3.5,
+                    phase: Math.random() * Math.PI * 2
+                }));
+                this.bubbleParticles = [];
+                this.starTrail = [];
+                this.heroTrail = [];
+                this.shootingStars = [];
+            }
+
+            resize() {
+                const vv = window.visualViewport;
+                this.screenW = vv ? vv.width : window.innerWidth;
+                this.screenH = vv ? vv.height : window.innerHeight;
+                const maxDpr = window.innerWidth < 768 ? 1.75 : 2;
+                this.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+                this.canvas.width = Math.round(this.screenW * this.dpr);
+                this.canvas.height = Math.round(this.screenH * this.dpr);
+
+                const screenRatio = this.screenW / this.screenH;
+                const worldRatio = this.worldW / this.worldH;
+                if (screenRatio >= worldRatio) {
+                    this.viewScale = this.screenW / this.worldW;
+                } else {
+                    this.viewScale = this.screenH / this.worldH;
+                }
+                this.viewOffsetY = (this.screenH - this.worldH * this.viewScale) * 0.5;
+            }
+
+            bindUI() {
+                const startOverlay = document.getElementById('startOverlay');
+                const endOverlay = document.getElementById('endOverlay');
+                const btnStart = document.getElementById('btnStart');
+                const btnReplay = document.getElementById('btnReplay');
+                const btnPlayPause = document.getElementById('btnPlayPause');
+                const btnRestart = document.getElementById('btnRestart');
+                const btnMute = document.getElementById('btnMute');
+                const timelineTrack = document.getElementById('timelineTrack');
+
+                const startMovie = () => {
+                    this.sound.init();
+                    startOverlay.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => startOverlay.classList.add('hidden'), 650);
+                    endOverlay.classList.add('hidden', 'opacity-0');
+                    this.restart();
+                };
+                btnStart.addEventListener('click', startMovie);
+                btnReplay.addEventListener('click', () => {
+                    endOverlay.classList.add('opacity-0');
+                    setTimeout(() => endOverlay.classList.add('hidden'), 500);
+                    this.restart();
+                });
+                btnPlayPause.addEventListener('click', () => {
+                    this.sound.init();
+                    if (this.isEnded) {
+                        endOverlay.classList.add('hidden', 'opacity-0');
+                        this.restart();
+                        return;
+                    }
+                    this.isPlaying = !this.isPlaying;
+                    this.updatePlayPauseIcons();
+                });
+                btnRestart.addEventListener('click', () => {
+                    this.sound.init();
+                    endOverlay.classList.add('hidden', 'opacity-0');
+                    this.restart();
+                });
+                btnMute.addEventListener('click', () => {
+                    this.sound.init();
+                    const muted = this.sound.toggleMute();
+                    document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+                    document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+                });
+
+                let isScrubbing = false;
+                const seek = (clientX) => {
+                    this.sound.init();
+                    const rect = timelineTrack.getBoundingClientRect();
+                    const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+                    this.currentTime = ratio * this.totalDuration;
+                    this.isEnded = false;
+                    endOverlay.classList.add('hidden', 'opacity-0');
+                    this.triggeredEvents.clear();
+                    this.heroTrail = [];
+                    this.starTrail = [];
+                    if (!this.isPlaying) {
+                        this.isPlaying = true;
+                        this.updatePlayPauseIcons();
+                    }
+                };
+                timelineTrack.addEventListener('mousedown', (e) => { isScrubbing = true; seek(e.clientX); e.preventDefault(); });
+                window.addEventListener('mousemove', (e) => { if (isScrubbing) seek(e.clientX); });
+                window.addEventListener('mouseup', () => { isScrubbing = false; });
+                timelineTrack.addEventListener('touchstart', (e) => {
+                    isScrubbing = true;
+                    if (e.touches[0]) seek(e.touches[0].clientX);
+                }, { passive: true });
+                timelineTrack.addEventListener('touchmove', (e) => {
+                    if (isScrubbing && e.touches[0]) seek(e.touches[0].clientX);
+                }, { passive: true });
+                timelineTrack.addEventListener('touchend', () => { isScrubbing = false; });
+                timelineTrack.addEventListener('touchcancel', () => { isScrubbing = false; });
+            }
+
+            updatePlayPauseIcons() {
+                document.getElementById('iconPause').classList.toggle('hidden', !this.isPlaying);
+                document.getElementById('iconPlay').classList.toggle('hidden', this.isPlaying);
+            }
+
+            restart() {
+                this.currentTime = 0;
+                this.isPlaying = true;
+                this.isEnded = false;
+                this.triggeredEvents.clear();
+                this.heroTrail = [];
+                this.starTrail = [];
+                this.bubbleParticles = [];
+                this.shootingStars = [];
+                this.camFocusX = 420;
+                this.camTargetX = 420;
+                this.cloak.reset(420, 540);
+                this.updatePlayPauseIcons();
+            }
+
+            triggerOnce(key, callback) {
+                if (!this.triggeredEvents.has(key) && this.isPlaying) {
+                    this.triggeredEvents.add(key);
+                    callback();
+                }
+            }
+
+            getCurrentScene() {
+                for (let s of this.scenes) {
+                    if (this.currentTime >= s.start && this.currentTime < s.end) return s;
+                }
+                return this.scenes[this.scenes.length - 1];
+            }
+
+            startLoop() {
+                this.lastFrameTime = performance.now();
+                const loop = (now) => {
+                    const dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
+                    this.lastFrameTime = now;
+                    this.update(dt, now / 1000);
+                    this.render(now / 1000);
+                    requestAnimationFrame(loop);
+                };
+                requestAnimationFrame(loop);
+            }
+
+            update(dt, clockTime) {
+                if (this.isPlaying) {
+                    this.currentTime += dt;
+                    if (this.currentTime >= this.totalDuration) {
+                        this.currentTime = this.totalDuration;
+                        this.isPlaying = false;
+                        this.isEnded = true;
+                        this.updatePlayPauseIcons();
+                        const endOverlay = document.getElementById('endOverlay');
+                        endOverlay.classList.remove('hidden');
+                        requestAnimationFrame(() => endOverlay.classList.remove('opacity-0'));
+                    }
+                }
+                this.camFocusX += (this.camTargetX - this.camFocusX) * Math.min(1, dt * 3.5);
+                const scene = this.getCurrentScene();
+                this.sound.updateMusic(dt, this.isPlaying, scene.id);
+                this.updateHUD(scene);
+
+                // Пузырьки
+                for (let i = this.bubbleParticles.length - 1; i >= 0; i--) {
+                    const b = this.bubbleParticles[i];
+                    b.life -= dt;
+                    b.y -= b.speed * dt;
+                    b.x += Math.sin(b.life * 3 + b.phase) * 8 * dt;
+                    if (b.life <= 0) this.bubbleParticles.splice(i, 1);
+                }
+                // Следы
+                this.heroTrail.forEach(t => t.life -= dt * 0.6);
+                this.heroTrail = this.heroTrail.filter(t => t.life > 0);
+                this.starTrail.forEach(t => t.life -= dt * 0.7);
+                this.starTrail = this.starTrail.filter(t => t.life > 0);
+            }
+
+            updateHUD(scene) {
+                const progressPct = (this.currentTime / this.totalDuration) * 100;
+                document.getElementById('timelineFill').style.width = `${progressPct}%`;
+                document.getElementById('timelineThumb').style.left = `${progressPct}%`;
+                document.getElementById('sceneBadge').textContent = scene.name;
+
+                const formatSec = (s) => {
+                    const m = Math.floor(s / 60);
+                    const sec = Math.floor(s % 60);
+                    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+                };
+                document.getElementById('timeCurrent').textContent = formatSec(this.currentTime);
+
+                const subBox = document.getElementById('subtitleBox');
+                const subText = document.getElementById('subtitleText');
+                const activeSub = scene.subtitles.find(sub => this.currentTime >= sub.from && this.currentTime <= sub.to);
+                if (activeSub && !this.isEnded) {
+                    if (subText.textContent !== activeSub.text) subText.textContent = activeSub.text;
+                    subBox.classList.remove('opacity-0', 'translate-y-2');
+                    subBox.classList.add('opacity-100', 'translate-y-0');
+                } else {
+                    subBox.classList.add('opacity-0', 'translate-y-2');
+                    subBox.classList.remove('opacity-100', 'translate-y-0');
+                }
+            }
+
+            render(clockTime) {
+                const ctx = this.ctx;
+                const sw = this.screenW;
+                const sh = this.screenH;
+
+                const scene = this.getCurrentScene();
+                const sceneLocalTime = this.currentTime - scene.start;
+                const sceneDuration = scene.end - scene.start;
+                const sceneT = Math.max(0, Math.min(1, sceneLocalTime / sceneDuration));
+                const awakening = scene.id === 4 ? smoothstep(0.15, 0.5, sceneT) : 0;
+
+                ctx.save();
+                ctx.scale(this.dpr, this.dpr);
+                ctx.clearRect(0, 0, sw, sh);
+
+                const vScale = this.viewScale;
+                const worldW = this.worldW;
+                const halfVisibleWorldW = sw / vScale * 0.5;
+                const focusX = clamp(this.camFocusX, halfVisibleWorldW, worldW - halfVisibleWorldW);
+
+                this.viewOffsetX = sw * 0.5 - focusX * vScale;
+                this.viewOffsetY = (sh - this.worldH * vScale) * 0.5;
+
+                this.drawSkyAndStars(ctx, sw, sh, clockTime, scene.id, awakening, focusX);
+
+                ctx.save();
+                ctx.translate(this.viewOffsetX, this.viewOffsetY);
+                ctx.scale(vScale, vScale);
+
+                switch (scene.id) {
+                    case 0: this.renderScene1_NightShore(ctx, this.worldW, this.worldH, sceneT, clockTime); break;
+                    case 1: this.renderScene2_OpenSea(ctx, this.worldW, this.worldH, sceneT, clockTime); break;
+                    case 2: this.renderScene3_StarWhale(ctx, this.worldW, this.worldH, sceneT, clockTime); break;
+                    case 3: this.renderScene4_FlightToConstellation(ctx, this.worldW, this.worldH, sceneT, clockTime); break;
+                    case 4: this.renderScene5_StarsHome(ctx, this.worldW, this.worldH, sceneT, clockTime, awakening, sw < sh); break;
+                }
+
+                ctx.restore();
+
+                this.drawSceneAtmosphere(ctx, sw, sh, clockTime, awakening, scene.id);
+                this.drawSceneTransitions(ctx, sw, sh, sceneLocalTime, sceneDuration, scene.id);
+                this.drawVignette(ctx, sw, sh);
+
+                ctx.restore();
+            }
+
+            // ------------------------------------------------------------------------
+            // НЕБО
+            // ------------------------------------------------------------------------
+            drawSkyAndStars(ctx, sw, sh, clockTime, sceneId, awakening, focusX) {
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, sh * 0.92);
+                if (awakening > 0) {
+                    skyGrad.addColorStop(0, '#020712');
+                    skyGrad.addColorStop(0.4, lerpColor('#061a2e', '#0d3b52', awakening));
+                    skyGrad.addColorStop(0.75, lerpColor('#0a2238', '#1f6b80', awakening));
+                    skyGrad.addColorStop(1, lerpColor('#0d2c45', '#5fc4c9', awakening));
+                } else {
+                    skyGrad.addColorStop(0, '#020610');
+                    skyGrad.addColorStop(0.5, '#051426');
+                    skyGrad.addColorStop(1, '#0a2238');
+                }
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, sw, sh);
+
+                // Лёгкие полярные полосы в бирюзе
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const auroraAlpha = 0.05 + awakening * 0.12;
+                for (let layer = 0; layer < 2; layer++) {
+                    const auroraGrad = ctx.createLinearGradient(0, sh * (0.1 + layer * 0.04), sw, sh * 0.42);
+                    auroraGrad.addColorStop(0, 'rgba(45, 212, 191, 0)');
+                    auroraGrad.addColorStop(0.4, `rgba(45, 212, 191, ${auroraAlpha * (layer === 0 ? 1 : 0.6)})`);
+                    auroraGrad.addColorStop(0.72, `rgba(96, 165, 250, ${auroraAlpha * 0.85})`);
+                    auroraGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+                    ctx.fillStyle = auroraGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(0, sh * 0.38);
+                    for (let x = 0; x <= sw + 50; x += 50) {
+                        const wave = Math.sin(x * 0.0038 + clockTime * (0.5 + layer * 0.15) + layer) * 28
+                                   + Math.cos(x * 0.009 - clockTime * 0.28) * 13;
+                        ctx.lineTo(x, sh * (0.22 + layer * 0.05) + wave);
+                    }
+                    ctx.lineTo(sw, sh * 0.46);
+                    ctx.lineTo(0, sh * 0.46);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                const parallaxShift = (focusX - 640) * 0.08;
+                for (const s of this.stars) {
+                    if (s.isDormant && awakening <= 0.05) continue;
+                    const visibility = s.isDormant ? awakening : 1;
+                    const twinkle = 0.45 + 0.55 * Math.sin(clockTime * s.speed + s.phase);
+                    const alpha = twinkle * visibility * 0.95;
+                    const worldX = s.x - parallaxShift;
+                    const sx = ((worldX / this.worldW) * sw + sw) % sw;
+                    const sy = (s.y / this.worldH) * sh;
+
+                    ctx.save();
+                    ctx.fillStyle = s.isDormant
+                        ? `rgba(186, 230, 253, ${alpha})`
+                        : `rgba(226, 232, 240, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, s.size * (0.85 + twinkle * 0.32), 0, Math.PI * 2);
+                    ctx.fill();
+                    if (s.size > 1.7 && twinkle > 0.72) {
+                        ctx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.65})`;
+                        ctx.lineWidth = 0.85;
+                        const r = s.size * 3.2;
+                        ctx.beginPath();
+                        ctx.moveTo(sx - r, sy); ctx.lineTo(sx + r, sy);
+                        ctx.moveTo(sx, sy - r); ctx.lineTo(sx, sy + r);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // Созвездие Кита на небе (постепенно проявляется)
+                this.drawWhaleConstellation(ctx, sw, sh, clockTime, sceneId, awakening, parallaxShift);
+
+                // Луна
+                const moonX = sw * 0.15 - parallaxShift * 0.4;
+                const moonY = sh * 0.16;
+                const moonR = Math.max(16, Math.min(24, Math.min(sw, sh) * 0.032));
+                ctx.save();
+                const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.3, moonX, moonY, moonR * 4.5);
+                moonGlow.addColorStop(0, 'rgba(226, 249, 255, 0.3)');
+                moonGlow.addColorStop(1, 'rgba(226, 249, 255, 0)');
+                ctx.fillStyle = moonGlow;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR * 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f0fdff';
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#051426';
+                ctx.beginPath();
+                ctx.arc(moonX + moonR * 0.34, moonY - moonR * 0.2, moonR * 0.84, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            drawWhaleConstellation(ctx, sw, sh, clockTime, sceneId, awakening, parallaxShift) {
+                // Созвездие проявлено тем сильнее, чем ближе к финалу
+                let alpha = 0;
+                if (sceneId === 2) alpha = 0.15;
+                else if (sceneId === 3) alpha = 0.45;
+                else if (sceneId === 4) alpha = 0.35 + awakening * 0.65;
+
+                if (alpha <= 0.02) return;
+
+                const cx = sw * 0.62 - parallaxShift * 0.3;
+                const cy = sh * 0.22;
+                const scale = Math.min(sw, sh) * 0.0011;
+
+                // Точки созвездия — контур кита
+                const pts = [
+                    { x: -180, y: 10 }, { x: -110, y: -25 }, { x: -40, y: -35 }, { x: 40, y: -30 },
+                    { x: 120, y: -10 }, { x: 190, y: 10 }, { x: 230, y: 35 }, { x: 200, y: 60 },
+                    { x: 130, y: 55 }, { x: 60, y: 40 }, { x: -20, y: 35 }, { x: -100, y: 30 },
+                    { x: -180, y: 40 }
+                ];
+
+                // Плавное мерцание линий
+                const lineAlpha = alpha * (0.5 + 0.2 * Math.sin(clockTime * 1.2));
+
+                ctx.save();
+                ctx.strokeStyle = `rgba(125, 211, 252, ${lineAlpha})`;
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                pts.forEach((p, i) => {
+                    const sx = cx + p.x * scale;
+                    const sy = cy + p.y * scale;
+                    if (i === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                });
+                ctx.stroke();
+
+                // Звёзды на узлах
+                pts.forEach((p, i) => {
+                    const sx = cx + p.x * scale;
+                    const sy = cy + p.y * scale;
+                    const twinkle = 0.6 + 0.4 * Math.sin(clockTime * 2 + i);
+                    ctx.fillStyle = `rgba(226, 249, 255, ${alpha * twinkle})`;
+                    ctx.shadowColor = '#5eead4';
+                    ctx.shadowBlur = 8 * alpha;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 1.8 + twinkle * 1.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.shadowBlur = 0;
+
+                // Потерянная звезда (мигает особенно ярко в сценах 3-4)
+                if (sceneId >= 2 && sceneId <= 3) {
+                    const lostX = cx + 120 * scale;
+                    const lostY = cy + 15 * scale;
+                    const pulsate = 0.4 + 0.6 * Math.sin(clockTime * 3);
+                    ctx.fillStyle = `rgba(45, 212, 191, ${pulsate * 0.8})`;
+                    ctx.beginPath();
+                    ctx.arc(lostX, lostY, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // ------------------------------------------------------------------------
+            // СЦЕНА 1: НОЧНОЙ БЕРЕГ
+            // ------------------------------------------------------------------------
+            renderScene1_NightShore(ctx, w, h, t, clockTime) {
+                // Дальние горы-скалы
+                this.drawHillLayer(ctx, w, h, 0.6, '#061627', 50, 0.0025, 0);
+                this.drawHillLayer(ctx, w, h, 0.66, '#04101e', 36, 0.0035, 1.6);
+
+                const shoreY = h * 0.74;
+
+                // Берег
+                const sandGrad = ctx.createLinearGradient(0, shoreY, 0, h);
+                sandGrad.addColorStop(0, '#0a1f33');
+                sandGrad.addColorStop(1, '#020a14');
+                ctx.fillStyle = sandGrad;
+                ctx.fillRect(0, shoreY, w, h - shoreY);
+
+                // Волны у берега
+                ctx.save();
+                for (let i = 0; i < 4; i++) {
+                    const waveY = shoreY + 8 + i * 14;
+                    const waveAlpha = 0.15 - i * 0.025;
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${waveAlpha})`;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    for (let x = 0; x <= w + 20; x += 20) {
+                        const wy = waveY + Math.sin(x * 0.02 + clockTime * 1.2 + i) * 4;
+                        if (x === 0) ctx.moveTo(x, wy);
+                        else ctx.lineTo(x, wy);
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Светящийся бумажный кораблик
+                const boatX = w * 0.55;
+                const boatY = shoreY + 4 + Math.sin(clockTime * 1.3) * 3;
+                this.drawPaperBoat(ctx, boatX, boatY, 1.2, clockTime, 0);
+
+                // Вероника идёт к кораблику, затем стоит рядом
+                let heroX = w * 0.25;
+                let facing = 1;
+                let walkCycle = 0;
+                if (t < 0.6) {
+                    heroX = lerp(w * 0.2, w * 0.44, t / 0.6);
+                    walkCycle = clockTime * 10;
+                } else {
+                    heroX = w * 0.44;
+                }
+                this.camTargetX = lerp(heroX, boatX, 0.4);
+
+                const heroY = shoreY + 4 - Math.abs(Math.sin(walkCycle)) * 5;
+                this.drawVeronica(ctx, heroX, heroY, facing, 1, 1, clockTime, 1.0);
+
+                // Отражения фонарика и кораблика в воде
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const reflY = shoreY + (shoreY - boatY) * 0.5 + 40;
+                const reflGlow = ctx.createRadialGradient(boatX, reflY, 3, boatX, reflY, 60);
+                reflGlow.addColorStop(0, 'rgba(45, 212, 191, 0.5)');
+                reflGlow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = reflGlow;
+                ctx.beginPath();
+                ctx.arc(boatX, reflY, 60, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // ------------------------------------------------------------------------
+            // СЦЕНА 2: ОТКРЫТОЕ МОРЕ
+            // ------------------------------------------------------------------------
+            renderScene2_OpenSea(ctx, w, h, t, clockTime) {
+                const seaY = h * 0.58;
+                this.drawHillLayer(ctx, w, h, 0.55, '#04101e', 60, 0.0022, 0.5);
+
+                // Море
+                const seaGrad = ctx.createLinearGradient(0, seaY, 0, h);
+                seaGrad.addColorStop(0, '#0a2a40');
+                seaGrad.addColorStop(0.4, '#061a2c');
+                seaGrad.addColorStop(1, '#020a14');
+                ctx.fillStyle = seaGrad;
+                ctx.fillRect(0, seaY, w, h - seaY);
+
+                // Отражения звёзд на воде
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < 24; i++) {
+                    const sx = ((i * 97 + Math.sin(clockTime * 0.5 + i) * 30) % w + w) % w;
+                    const sy = seaY + 10 + (i % 8) * ((h - seaY - 20) / 8);
+                    const alpha = 0.18 + 0.15 * Math.sin(clockTime * 2 + i);
+                    ctx.fillStyle = `rgba(226, 249, 255, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.ellipse(sx, sy, 2.5, 0.8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Линия горизонта с мягким свечением
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const horizonGlow = ctx.createLinearGradient(0, seaY - 20, 0, seaY + 30);
+                horizonGlow.addColorStop(0, 'rgba(45, 212, 191, 0)');
+                horizonGlow.addColorStop(0.5, 'rgba(45, 212, 191, 0.14)');
+                horizonGlow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = horizonGlow;
+                ctx.fillRect(0, seaY - 20, w, 50);
+                ctx.restore();
+
+                // Кораблик движется
+                const boatX = lerp(w * 0.2, w * 0.78, t);
+                const boatY = seaY + 16 + Math.sin(clockTime * 1.5) * 5;
+                this.camTargetX = boatX + 40;
+
+                this.drawPaperBoat(ctx, boatX, boatY, 1.5, clockTime, t);
+                this.drawVeronica(ctx, boatX, boatY - 22, 1, 1, 1, clockTime, 1.2);
+
+                // Пенный след от кораблика
+                if (this.isPlaying) {
+                    this.heroTrail.push({ x: boatX - 30, y: boatY + 6, life: 1.0, phase: Math.random() * Math.PI * 2 });
+                    if (this.heroTrail.length > 22) this.heroTrail.shift();
+                }
+                ctx.save();
+                this.heroTrail.forEach(tr => {
+                    ctx.fillStyle = `rgba(186, 230, 253, ${tr.life * 0.35})`;
+                    ctx.beginPath();
+                    ctx.ellipse(tr.x, tr.y, 3 + (1 - tr.life) * 8, 1.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+
+                // Медузы под водой
+                this.jellyfish.forEach((j, i) => {
+                    const jx = ((j.nx + clockTime * 0.008) % 1) * w;
+                    const jy = seaY + 30 + j.ny * (h - seaY - 40);
+                    const pulse = 1 + Math.sin(clockTime * 2 + j.phase) * 0.15;
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const glow = ctx.createRadialGradient(jx, jy, 1, jx, jy, 30 * j.scale);
+                    glow.addColorStop(0, `hsla(${j.hue}, 90%, 75%, 0.5)`);
+                    glow.addColorStop(1, `hsla(${j.hue}, 90%, 50%, 0)`);
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(jx, jy, 30 * j.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = `hsla(${j.hue}, 90%, 75%, 0.45)`;
+                    ctx.beginPath();
+                    ctx.ellipse(jx, jy, 8 * j.scale * pulse, 12 * j.scale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            // ------------------------------------------------------------------------
+            // СЦЕНА 3: ЗВЁЗДНЫЙ КИТ
+            // ------------------------------------------------------------------------
+            renderScene3_StarWhale(ctx, w, h, t, clockTime) {
+                const seaY = h * 0.62;
+
+                // Море
+                const seaGrad = ctx.createLinearGradient(0, seaY, 0, h);
+                seaGrad.addColorStop(0, '#0a2a40');
+                seaGrad.addColorStop(0.4, '#061a2c');
+                seaGrad.addColorStop(1, '#020a14');
+                ctx.fillStyle = seaGrad;
+                ctx.fillRect(0, seaY, w, h - seaY);
+
+                // Кит появляется из глубины
+                const whaleProgress = smoothstep(0.1, 0.55, t);
+                const whaleX = w * 0.5;
+                const whaleY = seaY + 120 - whaleProgress * 180;
+
+                this.drawWhale(ctx, whaleX, whaleY, 1.1, clockTime, whaleProgress);
+
+                // Пузырьки из-под воды при всплытии
+                if (whaleProgress < 0.75 && this.isPlaying && Math.random() < 0.35) {
+                    this.bubbleParticles.push({
+                        x: whaleX + (Math.random() - 0.5) * 300,
+                        y: seaY + 60 + Math.random() * 80,
+                        life: 1.2 + Math.random() * 1.5,
+                        speed: 20 + Math.random() * 40,
+                        phase: Math.random() * Math.PI * 2,
+                        size: 1.5 + Math.random() * 3
+                    });
+                }
+                this.drawBubbles(ctx);
+
+                // Кораблик с Вероникой перед китом
+                const boatX = lerp(w * 0.7, w * 0.35, smoothstep(0.2, 0.7, t));
+                const boatY = seaY + 20 + Math.sin(clockTime * 1.5) * 4;
+                this.camTargetX = lerp(boatX, whaleX, 0.4);
+
+                this.drawPaperBoat(ctx, boatX, boatY, 1.5, clockTime, t);
+                this.drawVeronica(ctx, boatX, boatY - 22, 1, 1, 1, clockTime, 1.25);
+
+                // Китовый гул
+                if (t > 0.4 && t < 0.9) {
+                    this.triggerOnce('s3_whale_call', () => this.sound.playWhaleCall());
+                }
+
+                // Мерцающая пыль вокруг кита
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < 24; i++) {
+                    const a = (i / 24) * Math.PI * 2 + clockTime * 0.4;
+                    const r = 120 + Math.sin(clockTime * 1.2 + i) * 40;
+                    const px = whaleX + Math.cos(a) * r;
+                    const py = whaleY + Math.sin(a) * r * 0.6;
+                    const alpha = 0.25 + 0.4 * Math.sin(clockTime * 2 + i);
+                    ctx.fillStyle = `rgba(94, 234, 212, ${alpha * whaleProgress})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // ------------------------------------------------------------------------
+            // СЦЕНА 4: ПОЛЁТ К СОЗВЕЗДИЮ
+            // ------------------------------------------------------------------------
+            renderScene4_FlightToConstellation(ctx, w, h, t, clockTime) {
+                // Море внизу становится всё дальше
+                const seaY = h * 0.85 + t * 30;
+                const seaGrad = ctx.createLinearGradient(0, seaY, 0, h);
+                seaGrad.addColorStop(0, '#0a2a40');
+                seaGrad.addColorStop(1, '#020a14');
+                ctx.fillStyle = seaGrad;
+                ctx.fillRect(0, seaY, w, h - seaY);
+
+                // Кит летит — поднимается вверх
+                const flightProgress = smoothstep(0, 1, t);
+                const whaleX = lerp(w * 0.5, w * 0.62, t);
+                const whaleY = lerp(h * 0.65, h * 0.32, flightProgress);
+
+                this.drawWhale(ctx, whaleX, whaleY, 1.1 + t * 0.15, clockTime, 1.0);
+
+                // Вероника на спине кита
+                const heroX = whaleX - 20;
+                const heroY = whaleY - 35;
+                this.camTargetX = whaleX;
+
+                this.drawVeronica(ctx, heroX, heroY, 1, 0.95, 0.95, clockTime, 1.5);
+
+                // Светящаяся звёздочка над рукой Вероники
+                const starX = heroX + 22;
+                const starY = heroY - 30;
+                this.drawGlowingStar(ctx, starX, starY, clockTime, 1.0 + t * 0.4);
+
+                if (this.isPlaying) {
+                    this.starTrail.push({ x: starX, y: starY, life: 1.0, phase: Math.random() * Math.PI * 2 });
+                    if (this.starTrail.length > 20) this.starTrail.shift();
+                }
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                this.starTrail.forEach((tr, idx) => {
+                    ctx.fillStyle = `rgba(94, 234, 212, ${tr.life * 0.55})`;
+                    ctx.beginPath();
+                    ctx.arc(tr.x, tr.y, 2 + idx * 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+
+                // Восходящий поток пузырьков и пыли
+                if (this.isPlaying && Math.random() < 0.4) {
+                    this.bubbleParticles.push({
+                        x: whaleX + (Math.random() - 0.5) * 200,
+                        y: whaleY + 80,
+                        life: 1.5 + Math.random(),
+                        speed: 40 + Math.random() * 60,
+                        phase: Math.random() * Math.PI * 2,
+                        size: 1 + Math.random() * 2
+                    });
+                }
+                this.drawBubbles(ctx);
+            }
+
+            // ------------------------------------------------------------------------
+            // СЦЕНА 5: ЗВЁЗДЫ ДОМА
+            // ------------------------------------------------------------------------
+            renderScene5_StarsHome(ctx, w, h, t, clockTime, awakening, isPortrait) {
+                const seaY = h * 0.75;
+
+                // Море
+                const seaGrad = ctx.createLinearGradient(0, seaY, 0, h);
+                seaGrad.addColorStop(0, lerpColor('#0a2a40', '#2a7a8c', awakening));
+                seaGrad.addColorStop(0.5, lerpColor('#061a2c', '#0e3b4d', awakening));
+                seaGrad.addColorStop(1, lerpColor('#020a14', '#041826', awakening));
+                ctx.fillStyle = seaGrad;
+                ctx.fillRect(0, seaY, w, h - seaY);
+
+                // Созвездие Кита на небе — теперь полное
+                this.drawWhaleConstellation(ctx, w, h, clockTime, 4, 1.0, 0);
+
+                // Звезда возвращается на место
+                const returnProgress = smoothstep(0, 0.65, t);
+                const starStartX = w * 0.4;
+                const starStartY = h * 0.5;
+                const starEndX = w * 0.62 + 120 * Math.min(w, h) * 0.0011;
+                const starEndY = h * 0.22 + 15 * Math.min(w, h) * 0.0011;
+                const starX = lerp(starStartX, starEndX, returnProgress);
+                const starY = lerp(starStartY, starEndY, returnProgress) - Math.sin(returnProgress * Math.PI) * 60;
+
+                if (t > 0.55) {
+                    this.triggerOnce('s5_star_return', () => this.sound.playStarReturn());
+                }
+
+                // Вспышка при возврате звезды
+                if (returnProgress > 0.95 && awakening < 0.5) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const flashAlpha = (1 - awakening) * 0.6;
+                    const flashGrad = ctx.createRadialGradient(starEndX, starEndY, 5, starEndX, starEndY, 220);
+                    flashGrad.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
+                    flashGrad.addColorStop(0.4, `rgba(94, 234, 212, ${flashAlpha * 0.6})`);
+                    flashGrad.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                    ctx.fillStyle = flashGrad;
+                    ctx.beginPath();
+                    ctx.arc(starEndX, starEndY, 220, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                if (returnProgress < 0.98) {
+                    this.drawGlowingStar(ctx, starX, starY, clockTime, 1.3);
+                }
+
+                // Кит ныряет в глубину
+                const diveProgress = smoothstep(0.35, 0.85, t);
+                const whaleX = lerp(w * 0.35, w * 0.5, t);
+                const whaleY = lerp(seaY - 60, seaY + 100, diveProgress);
+                const whaleAlpha = 1 - diveProgress * 0.75;
+
+                ctx.save();
+                ctx.globalAlpha = whaleAlpha;
+                this.drawWhale(ctx, whaleX, whaleY, 1.0, clockTime, 1.0 - diveProgress * 0.3);
+                ctx.restore();
+
+                // Вероника на берегу или на кораблике
+                const heroX = lerp(w * 0.3, w * 0.4, t);
+                const heroY = seaY + 6;
+                this.camTargetX = lerp(heroX, starEndX, 0.4);
+
+                this.drawPaperBoat(ctx, heroX, heroY, 1.3, clockTime, 0);
+                this.drawVeronica(ctx, heroX, heroY - 20, 1, 1, 1, clockTime, 1.4);
+
+                // Волны-искорки на воде
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < 20; i++) {
+                    const wx = ((i * 71 + clockTime * 30) % w + w) % w;
+                    const wy = seaY + 20 + (i % 6) * ((h - seaY - 30) / 6);
+                    const alpha = (0.2 + 0.3 * Math.sin(clockTime * 2 + i)) * awakening;
+                    ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.ellipse(wx, wy, 2.5, 0.8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Финальный титр
+                const titleAlpha = smoothstep(0.55, 0.82, t);
+                if (titleAlpha > 0.01) {
+                    ctx.save();
+                    const floatY = Math.sin(clockTime * 1.5) * 4;
+                    const titleY = h * 0.16 + floatY;
+                    const fontSize = isPortrait ? 30 : 42;
+
+                    ctx.globalAlpha = titleAlpha;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    ctx.shadowColor = 'rgba(45, 212, 191, 0.9)';
+                    ctx.shadowBlur = 24;
+                    ctx.font = `italic 700 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+                    ctx.fillStyle = '#f0fdff';
+                    ctx.fillText('Для Вероники от Максима ✨', w * 0.5, titleY);
+
+                    ctx.shadowBlur = 12;
+                    ctx.font = `500 ${Math.round(fontSize * 0.5)}px "Cormorant Garamond", Georgia, serif`;
+                    ctx.fillStyle = 'rgba(186, 230, 253, 0.92)';
+                    ctx.fillText('✦  Твоя звезда всегда на небе  ✦', w * 0.5, titleY + fontSize * 0.98);
+                    ctx.restore();
+                }
+            }
+
+            // ========================================================================
+            // ПЕРСОНАЖИ И ОБЪЕКТЫ
+            // ========================================================================
+            drawVeronica(ctx, x, y, facing, scaleX, scaleY, clockTime, warmth = 1.0) {
+                const anchorX = x - facing * 6;
+                const anchorY = y - 24 * scaleY;
+                this.cloak.update(anchorX, anchorY, facing, clockTime, 1.0);
+                this.cloak.draw(ctx, '#2dd4bf', '#0891b2');
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(facing * scaleX, scaleY);
+
+                // Тень
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+                ctx.beginPath();
+                ctx.ellipse(0, 2, 13, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ботинки
+                ctx.fillStyle = '#0a1424';
+                ctx.beginPath();
+                ctx.roundRect(-6, -6, 5, 6, 2);
+                ctx.roundRect(1, -6, 5, 6, 2);
+                ctx.fill();
+
+                // Платье-туника бирюзового оттенка
+                const dressGrad = ctx.createLinearGradient(-13, -34, 13, -2);
+                dressGrad.addColorStop(0, '#0e7490');
+                dressGrad.addColorStop(0.5, '#22d3ee');
+                dressGrad.addColorStop(1, '#a5f3fc');
+                ctx.fillStyle = dressGrad;
+                ctx.beginPath();
+                ctx.moveTo(-12, -4);
+                ctx.quadraticCurveTo(-15, -24, 0, -32);
+                ctx.quadraticCurveTo(15, -24, 12, -4);
+                ctx.quadraticCurveTo(0, 0, -12, -4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Серебристый пояс
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(-10, -16);
+                ctx.quadraticCurveTo(0, -13, 10, -16);
+                ctx.stroke();
+
+                // Голова
+                const skinGrad = ctx.createRadialGradient(2, -42, 1, 2, -42, 12);
+                skinGrad.addColorStop(0, '#ffe4d6');
+                skinGrad.addColorStop(1, '#f5c9b0');
+                ctx.fillStyle = skinGrad;
+                ctx.beginPath();
+                ctx.arc(2, -42, 8.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Волосы — тёмно-каштановые с длинной прядью
+                ctx.fillStyle = '#3f2415';
+                ctx.beginPath();
+                ctx.arc(2, -44, 9.5, Math.PI * 0.95, Math.PI * 2.05);
+                ctx.fill();
+                // Длинная прядь на ветру
+                const hairSway = Math.sin(clockTime * 2.2) * 3;
+                ctx.beginPath();
+                ctx.moveTo(-7, -44);
+                ctx.quadraticCurveTo(-14 + hairSway, -32, -10 + hairSway, -18);
+                ctx.quadraticCurveTo(-8, -30, -4, -42);
+                ctx.closePath();
+                ctx.fill();
+                // Прядь на спине
+                ctx.beginPath();
+                ctx.moveTo(10, -44);
+                ctx.quadraticCurveTo(16 - hairSway, -32, 13 - hairSway, -20);
+                ctx.quadraticCurveTo(11, -32, 8, -42);
+                ctx.closePath();
+                ctx.fill();
+
+                // Глаза
+                const blink = Math.sin(clockTime * 1.5) > 0.95;
+                ctx.fillStyle = '#0f172a';
+                if (blink) {
+                    ctx.fillRect(2, -42, 6, 1.2);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(3.5, -42, 1.6, 0, Math.PI * 2);
+                    ctx.arc(8.5, -42, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(4.1, -42.6, 0.6, 0, Math.PI * 2);
+                    ctx.arc(9.0, -42.6, 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Румянец
+                ctx.fillStyle = 'rgba(251, 146, 160, 0.45)';
+                ctx.beginPath();
+                ctx.arc(3, -38, 1.4, 0, Math.PI * 2);
+                ctx.arc(9, -38, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Звёздочка-заколка в волосах
+                ctx.fillStyle = '#a5f3fc';
+                ctx.shadowColor = '#22d3ee';
+                ctx.shadowBlur = 8;
+                this.drawStarShape(ctx, 9, -48, 4.5, 2, 5, clockTime * 0.6);
+                ctx.shadowBlur = 0;
+
+                // Руки
+                ctx.strokeStyle = '#f5c9b0';
+                ctx.lineWidth = 2.6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(8, -22);
+                ctx.lineTo(13, -14 + Math.sin(clockTime * 3) * 1.5);
+                ctx.stroke();
+
+                // Мягкое свечение в ладони
+                const handX = 13;
+                const handY = -14 + Math.sin(clockTime * 3) * 1.5;
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const pulse = 1 + Math.sin(clockTime * 5) * 0.12;
+                const glowRadius = 38 * warmth * pulse;
+                const glow = ctx.createRadialGradient(handX, handY, 1, handX, handY, glowRadius);
+                glow.addColorStop(0, 'rgba(240, 253, 255, 0.98)');
+                glow.addColorStop(0.3, 'rgba(94, 234, 212, 0.5)');
+                glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(handX, handY, glowRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.fillStyle = '#a5f3fc';
+                ctx.beginPath();
+                ctx.arc(handX, handY, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            drawStarShape(ctx, x, y, outerR, innerR, points, rotation = 0) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.beginPath();
+                for (let i = 0; i < points * 2; i++) {
+                    const r = i % 2 === 0 ? outerR : innerR;
+                    const a = (i * Math.PI) / points - Math.PI / 2;
+                    const px = Math.cos(a) * r;
+                    const py = Math.sin(a) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            drawPaperBoat(ctx, x, y, scale, clockTime, progress) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+
+                // Свечение под корабликом
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 60);
+                glow.addColorStop(0, 'rgba(240, 253, 255, 0.9)');
+                glow.addColorStop(0.3, 'rgba(94, 234, 212, 0.4)');
+                glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 60, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Корпус кораблика
+                ctx.fillStyle = '#e0f2fe';
+                ctx.beginPath();
+                ctx.moveTo(-26, 0);
+                ctx.lineTo(-18, 12);
+                ctx.lineTo(18, 12);
+                ctx.lineTo(26, 0);
+                ctx.lineTo(12, -4);
+                ctx.lineTo(-12, -4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Тень-сгиб
+                ctx.strokeStyle = 'rgba(14, 116, 144, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-12, -4);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(12, -4);
+                ctx.stroke();
+
+                // Парус
+                ctx.fillStyle = '#f0fdff';
+                ctx.beginPath();
+                ctx.moveTo(0, -4);
+                ctx.lineTo(-14, -28);
+                ctx.lineTo(0, -22);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(0, -4);
+                ctx.lineTo(14, -28);
+                ctx.lineTo(0, -22);
+                ctx.closePath();
+                ctx.fill();
+
+                // Мерцающие искорки вокруг
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < 5; i++) {
+                    const a = clockTime * 0.8 + i * Math.PI * 2 / 5;
+                    const r = 28 + Math.sin(clockTime * 2 + i) * 6;
+                    const px = Math.cos(a) * r;
+                    const py = Math.sin(a) * r * 0.6 - 10;
+                    ctx.fillStyle = 'rgba(165, 243, 252, 0.7)';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                ctx.restore();
+            }
+
+            drawWhale(ctx, x, y, scale, clockTime, visibility) {
+                if (visibility <= 0.01) return;
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(scale, scale);
+                ctx.globalAlpha = Math.min(1, visibility);
+
+                const swim = Math.sin(clockTime * 1.2) * 4;
+
+                // Свечение вокруг кита
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const halo = ctx.createRadialGradient(0, 0, 30, 0, 0, 260);
+                halo.addColorStop(0, `rgba(94, 234, 212, ${0.32 * visibility})`);
+                halo.addColorStop(0.5, `rgba(45, 212, 191, ${0.12 * visibility})`);
+                halo.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 260, 160, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Тело кита (тёмно-синее, с бирюзовыми звёздами)
+                const bodyGrad = ctx.createLinearGradient(0, -60, 0, 60);
+                bodyGrad.addColorStop(0, '#0d3b52');
+                bodyGrad.addColorStop(0.5, '#083449');
+                bodyGrad.addColorStop(1, '#031a28');
+                ctx.fillStyle = bodyGrad;
+                ctx.beginPath();
+                ctx.moveTo(-180, 0 + swim);
+                ctx.quadraticCurveTo(-120, -65, 0, -60 + swim);
+                ctx.quadraticCurveTo(120, -55, 190, -10 + swim);
+                ctx.quadraticCurveTo(220, 5 + swim, 200, 25 + swim);
+                ctx.quadraticCurveTo(120, 65, 0, 55 + swim);
+                ctx.quadraticCurveTo(-120, 50, -180, 0 + swim);
+                ctx.closePath();
+                ctx.fill();
+
+                // Хвост
+                ctx.save();
+                ctx.translate(-180, 0 + swim);
+                ctx.rotate(Math.sin(clockTime * 2) * 0.22);
+                ctx.fillStyle = '#031a28';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(-40, -55, -75, -35);
+                ctx.quadraticCurveTo(-50, -15, -30, 0);
+                ctx.quadraticCurveTo(-50, 15, -75, 35);
+                ctx.quadraticCurveTo(-40, 55, 0, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // Плавник сверху
+                ctx.fillStyle = '#031a28';
+                ctx.beginPath();
+                ctx.moveTo(20, -58 + swim);
+                ctx.quadraticCurveTo(40, -100 + swim, 70, -60 + swim);
+                ctx.closePath();
+                ctx.fill();
+
+                // Брюшко — светлая полоса
+                ctx.fillStyle = 'rgba(94, 234, 212, 0.18)';
+                ctx.beginPath();
+                ctx.moveTo(-150, 30 + swim);
+                ctx.quadraticCurveTo(0, 65 + swim, 170, 25 + swim);
+                ctx.quadraticCurveTo(0, 45 + swim, -150, 30 + swim);
+                ctx.closePath();
+                ctx.fill();
+
+                // Звёзды на теле кита
+                const whaleStars = [
+                    [-110, -20], [-60, -35], [-10, -25], [40, -40], [90, -20],
+                    [130, 5], [70, 15], [20, 20], [-30, 30], [-90, 25],
+                    [-140, 10], [160, -5], [110, 40], [-50, 40], [0, -45]
+                ];
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                whaleStars.forEach(([sx, sy], i) => {
+                    const twinkle = 0.4 + 0.6 * Math.sin(clockTime * 2.5 + i);
+                    const s = 1.5 + twinkle;
+                    ctx.fillStyle = `rgba(186, 230, 253, ${0.6 * twinkle * visibility})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy + swim, s, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+
+                // Глаз
+                ctx.fillStyle = '#040b18';
+                ctx.beginPath();
+                ctx.arc(130, -10 + swim, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#a5f3fc';
+                ctx.beginPath();
+                ctx.arc(132, -11 + swim, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Улыбка
+                ctx.strokeStyle = 'rgba(4, 11, 24, 0.6)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(160, 8 + swim, 10, 0.2, Math.PI - 0.2);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            drawGlowingStar(ctx, x, y, clockTime, strength = 1.0) {
+                ctx.save();
+                ctx.translate(x, y);
+
+                // Ореол
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const pulse = 1 + Math.sin(clockTime * 5) * 0.15;
+                const r = 60 * strength * pulse;
+                const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+                glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                glow.addColorStop(0.25, 'rgba(240, 253, 255, 0.85)');
+                glow.addColorStop(0.55, 'rgba(94, 234, 212, 0.4)');
+                glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Лучи
+                ctx.save();
+                ctx.rotate(clockTime * 0.6);
+                ctx.fillStyle = '#f0fdff';
+                const spikes = 5;
+                const outer = 12 * strength;
+                const inner = 4.5 * strength;
+                ctx.beginPath();
+                for (let i = 0; i < spikes * 2; i++) {
+                    const rad = i % 2 === 0 ? outer : inner;
+                    const a = (i * Math.PI) / spikes;
+                    const px = Math.cos(a) * rad;
+                    const py = Math.sin(a) * rad;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // Ядро
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, 3.5 * strength, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            drawBubbles(ctx) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                for (const b of this.bubbleParticles) {
+                    const alpha = Math.min(1, b.life);
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${alpha * 0.55})`;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = `rgba(186, 230, 253, ${alpha * 0.18})`;
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // ========================================================================
+            // ФОНОВЫЕ СЛОИ И ЭФФЕКТЫ
+            // ========================================================================
+            drawHillLayer(ctx, w, h, baseRatio, color, amp, freq, seed) {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(0, h);
+                for (let x = 0; x <= w + 40; x += 40) {
+                    const y = h * baseRatio
+                        - Math.abs(Math.sin(x * freq + seed)) * amp
+                        - Math.cos(x * freq * 2.1 - seed) * (amp * 0.35);
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(w, h);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            drawSceneAtmosphere(ctx, sw, sh, clockTime, awakening, sceneId) {
+                // Плавающие искорки в воздухе
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const count = 30;
+                for (let i = 0; i < count; i++) {
+                    const nx = (i * 0.137 + clockTime * 0.01) % 1;
+                    const ny = (i * 0.231 + Math.sin(clockTime * 0.6 + i) * 0.03) % 1;
+                    const a = 0.2 + 0.3 * Math.sin(clockTime * 2 + i * 1.7);
+                    ctx.fillStyle = `rgba(186, 230, 253, ${a * (0.6 + awakening * 0.4)})`;
+                    ctx.beginPath();
+                    ctx.arc(nx * sw, ny * sh, 1 + (i % 3) * 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            drawSceneTransitions(ctx, sw, sh, localTime, duration, sceneId) {
+                let fadeAlpha = 0;
+                const fadeTime = 0.75;
+                if (localTime < fadeTime) fadeAlpha = 1 - localTime / fadeTime;
+                else if (localTime > duration - fadeTime && sceneId < 4) fadeAlpha = (localTime - (duration - fadeTime)) / fadeTime;
+                if (fadeAlpha > 0.005) {
+                    ctx.fillStyle = `rgba(2, 6, 16, ${fadeAlpha})`;
+                    ctx.fillRect(0, 0, sw, sh);
+                }
+            }
+
+            drawVignette(ctx, sw, sh) {
+                const vig = ctx.createRadialGradient(sw / 2, sh / 2, Math.min(sw, sh) * 0.34, sw / 2, sh / 2, Math.max(sw, sh) * 0.74);
+                vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                vig.addColorStop(1, 'rgba(2, 6, 16, 0.55)');
+                ctx.fillStyle = vig;
+                ctx.fillRect(0, 0, sw, sh);
+            }
+        }
+
+        function lerpColor(hexA, hexB, t) {
+            const parse = (hex) => {
+                const clean = hex.replace('#', '');
+                return [
+                    parseInt(clean.substring(0, 2), 16),
+                    parseInt(clean.substring(2, 4), 16),
+                    parseInt(clean.substring(4, 6), 16)
+                ];
+            };
+            const [r1, g1, b1] = parse(hexA);
+            const [r2, g2, b2] = parse(hexB);
+            const r = Math.round(lerp(r1, r2, t));
+            const g = Math.round(lerp(g1, g2, t));
+            const b = Math.round(lerp(b1, b2, t));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        window.addEventListener('load', () => {
+            const movie = new MovieEngine();
+            window.movieInstance = movie;
+            movie.startLoop();
+        });
+        window.addEventListener('resize', () => {
+            setTimeout(() => { if (window.movieInstance) window.movieInstance.resize(); }, 200);
+        });
+    </script>
+</body>
+</html>
